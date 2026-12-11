@@ -59,7 +59,7 @@ soit la probabilité que $Y$ égale 1 étant donné les valeurs des variables ex
 #| out-width: '80%'
 #| fig-height: 4
 #| cache: true
-#| fig-cap: "Données de la réserve de Boston sur l'approbation de prêts hypothécaires (1990); données tirées de Stock et Watson (2007)."
+#| fig-cap: "Modèles de régression linéaire (bleu) et logistique (rouge) pour la probabilité de succès selon une variable catégorielle binaire."
 #| message: false
 #| warning: false
 library(ggplot2)
@@ -79,9 +79,9 @@ ggplot(data = HMDA[which(HMDA$pirat < 1 & HMDA$afam == "yes"),],
               se = FALSE,
               fullrange = TRUE,
               method.args = list(family = "binomial"), col = 2) +
-  labs(subtitle = "demande d'approbation pour crédit hypothécaire", 
+  labs(subtitle = "",
        y = "",
-       x = "ratio paiements sur revenus") +
+       x = "x") +
   scale_y_continuous(breaks=c(0L,1L), 
                      limits = c(0,1)) + 
   scale_x_continuous(breaks = seq(0,1, by = 0.25), 
@@ -91,16 +91,14 @@ ggplot(data = HMDA[which(HMDA$pirat < 1 & HMDA$afam == "yes"),],
   geom_text(data = tibble::tibble(
     x = c(1,0.05), 
     y = c(0.1,0.9), 
-    label = c("refusée", "acceptée")), 
+    label = c("échec", "succès")),
    aes(x = x, y = y, label = label),
    hjust = "inward") +
     theme_classic()
 ```
 
-La @fig-demandecredit montre le modèle de régression linéaire (bleu) et le modèle logistique. La pente pour la ligne bleu correspond à l'augmentation (réputée constante) de la probabilité d'approbation de crédit, de l'ordre de 11% par augmentation de 0.1 du rapport paiements hypothécaires sur revenu.
-
-Il y a quelques problèmes avec le modèle linéaire. D'abord, les données binaires ne respectent pas le postulat d'égalité des variances, ce qui rend les tests d'hypothèses caducs. 
-Le problème principal est que $p$ est une probabilité. Par conséquent $p$ prend seulement des valeurs entre 0 et 1 alors que rien n'empêche $\eta$ de prendre des valeurs dans $\mathbb{R}=(-\infty, \infty)$: par exemple, on voit que la droite de la @fig-demandecredit retourne des prédictions négatives dès que le ratio paiements/revenus est en dessous de 0.094: on peut évidemment tronquer ces prédictions à zéro, mais cela sous-tend que la probabilité d'acceptation est nulle, alors que certaines personnes dans l'échantillon ont reçu un prêt.
+La @fig-demandecredit montre le modèle de régression linéaire (bleu) et le modèle logistique. Il y a quelques problèmes avec le modèle linéaire. D'abord, les données binaires ne respectent pas le postulat d'égalité des variances, ce qui rend les tests d'hypothèses caducs.
+Le problème principal est que $p$ est une probabilité. Par conséquent $p$ prend seulement des valeurs entre 0 et 1 alors que rien n'empêche $\eta$ de prendre des valeurs dans $\mathbb{R}=(-\infty, \infty)$: par exemple, on voit que la droite de la @fig-demandecredit retourne des prédictions négatives en dessous de $x=0.094$: on peut évidemment tronquer ces prédictions à zéro, mais cela sous-tend que la probabilité de succès est nulle, alors que certaines personnes dans l'échantillon ont un succès.
 
  Une façon de résoudre ce problème consiste à appliquer une transformation à $p$ de telle sorte que la quantité transformée puisse prendre toutes les valeurs entre $-\infty$ et $\infty$. 
 Le modèle de régression logistique est défini à l'aide de la transformation $\textrm{logit}$,
@@ -522,7 +520,7 @@ pchisq(rvrais, df = 2, lower.tail = FALSE)
 
  Considérons maintenant la variable $\mathrm{X}_6$, qui représente le nombre de fois où l'individu a assisté à un rodéo au cours de la dernière année. Cette variable est modélisée à l'aide de deux variables indicatrices, $\mathrm{I}(\mathrm{X}_6=2)$ égale à un si $\mathrm{X}_6=2$ et zéro autrement, et $\mathrm{I}(\mathrm{X}_6=3)$  égale à un si $\mathrm{X}_6=3$ et zéro sinon. La catégorie de référence est $\mathrm{X}_6=1$, c'est-à-dire les personnes ayant assisté plus de 10 fois à un rodéo au cours de la dernière année. Pour tester la significativité globale d'une variable catégorielle qui est modélisée avec plusieurs indicatrices, il faut utiliser un test qui compare l'ajustement du modèle avec ou sans toutes les variables binaires associées à $\mathrm{X}_6$; l'hypothèse nulle $\mathscr{H}_0: \beta_{6_{\texttt{2}}}=\beta_{6_{\texttt{3}}}=0$ versus l'alternative qu'au moins un de ces deux paramètres est différent de zéro. La statistique du test de rapport de vraisemblance $D$ de `r round(rvrais, 3)` et la valeur-$p$ peut-être obtenue de la loi du khi-deux avec 2 degrés de liberté via le code suivant permet d'imprimer la valeur-$p$, qui est $1.22 \times 10^{-11}$.
 
-
+###
  
 ### Multicolinéarité
 
@@ -547,7 +545,7 @@ La multicolinéarité est surtout un problème lorsque vient le temps d'interpr�
 - Le modèle est interprétable à l'échelle de la cote, qui donne dans le cas binaire le rapport probabilité de réussite (1) sur probabilité d'échec (0)
 - En l'absence d'interactions, on interprète les coefficients en terme de pourcentage d'augmentation si $\exp(\widehat{\beta}) > 1$, avec $\exp(\widehat{\beta})-1$ ou en terme de pourcentage de diminution si $\exp(\widehat{\beta}) < 1$, avec $1-\exp(\widehat{\beta})$
 - L'estimation est faite par maximum de vraisemblance: on a accès aux critères d'information et aux tests d'hypothèses omnibus pour comparer des modèles emboîtés.
-- Les intervalles de confiance de vraisemblance profilée rapportés sont invariants aux reparamétrisations.
+- Les intervalles de confiance de vraisemblance profilée rapportés sont invariants aux reparamétrisations qui préservent l'intérêt, ou injectives.
 
 :::
 
@@ -773,12 +771,42 @@ Quatre autres quantités, dérivées à partir de la matrice de confusion, sont 
 
 - la **sensibilité** (_sensitivity_), $\Pr(\widehat{Y}=1 \mid Y=1)$, ou $\mathsf{VP}/(\mathsf{VP}+\mathsf{FN})$;
 - la **spécificité** (_specificity_), $\Pr(\widehat{Y}=0 \mid Y=0)$, ou $\mathsf{VN}/(\mathsf{VN}+\mathsf{FP})$;
+- la **précision** est $\Pr(Y=1 \mid \widehat{Y}=1),$ soit $\mathsf{VP}/(\mathsf{VP} + \mathsf{FP})$;
 - le **taux de vrais positifs**, $\Pr(Y=1 \mid \widehat{Y}=1)$, ou $\mathsf{VP}/(\mathsf{VP}+\mathsf{FP})$;
 - le **taux de vrais négatifs**, $\Pr(Y=0 \mid \widehat{Y}=0)$, ou $\mathsf{VN}/(\mathsf{VN}+\mathsf{FN})$.
 
 Les estimés empiriques sont simplement obtenus en calculant les rapports du nombre d'observations dans chaque classe.
 
 La sensibilité mesure à quel point notre modèle est performant pour détecter un vrai positif (classe 1). La spécificité mesure à quel point notre modèle est performant pour détecter un résultat négatif (classe 0). Plus le point de coupure augmente, plus la sensibilité et le taux de faux positifs diminuent mais plus la spécificité et le taux de faux négatifs augmentent.
+
+
+Dans le cas de succès rares ($Y=1$), l'aire sous la courbe est nécessairement élevée, mais cela n'indique pas nécessairement une bonne performance. Il peut être utile de se concentrer sur des mesures qui ne prennent en compte que les cas positifs, soit
+
+- la précision (taux de vrais positifs parmi ceux prédits), ou $\Pr(Y=1 \mid \widehat{Y}=1)$ et
+- le rappel (sensibilité), soit $\Pr(\widehat{Y}=1 \mid Y=1).$
+
+ Par exemple, le score $F_1$ est la moyenne harmonique,
+\begin{align*}
+F_1 &= \frac{2}{\frac{1}{\text{précision}}+ \frac{1}{\text{rappel}}}\\
+&= 2\frac{\text{précision} \times \text{rappel}}{\text{précision} + \text{rappel}}\\
+&= 2 \frac{\mathsf{VP}^2}{(\mathsf{VP} + \mathsf{FN})(\mathsf{VP} + \mathsf{FP})}.
+\end{align*}
+
+On peut aussi produire une courbe précision-rappel; mesurer l'aire sous la courbe permet de mieux estimer la performance. La courbe précision-rappel est plus fiable pour ce cas, mais donne le même classement que la courbe d'efficacité du récepteur. On peut avoir plusieurs valeurs de précision pour chaque rappel, ce qui peut complexifier la lecture (contrairement à la courbe d'efficacité du récepteur).
+
+```{r}
+#| eval: true
+#| echo: true
+#| out-width: '80%'
+#| fig-align: 'center'
+courbepr <- hecmulti::courbe_pr(
+  prob = cv_prob,
+  resp = classif,
+  plot = TRUE)
+# Pt de coupure maximisant le score F1
+with(courbepr, coupure[which.max(f1)])
+```
+On vise à maximiser le score $F_1$. Le point de coupure optimal pour le score $F_1$ est $`r round(with(courbepr, coupure[which.max(f1)]), 3)`$.
 
 ### Fonction d'efficacité du récepteur
 
@@ -1011,18 +1039,28 @@ Le @tbl-lift présente les 10 déciles, mais on n'utilisera en pratique qu'une s
 
 La @fig-lift présente le pourcentage d'observations bien classées parmi les variables (pourcentage des probabilités prédites qui correspondent à un succès parmi les $k$ plus susceptibles selon le modèle). La référence est la ligne diagonale, qui correspond à une détection aléatoire.
 
+### Score $F_1$ et courbe précision-rappel
+
+
 ### Calibration du modèle et détection du surajustement
 
-Il peut être intéressant de vérifier la **calibration** de notre modèle, et une statistique simple proposée par [Spiegelhalter (1986)]( https://doi.org/10.1002/sim.4780050506) peut être utile à cette fin. Pour une variable binaire $Y \in \{0,1\}$, l'erreur quadratique moyenne s'écrit
+Le taux de bonne classification nécessite un point de coupure, ce qui n'est parfois pas nécessaire si notre décision dépend de la probabilité de succès. Plus généralement, on peut chercher un modèle qui minimise le score propre de Brier pour la prédiction $\widehat{p}_i$ de la probabilité de succès avec des variables binaires $y_i \in \{0, 1\}$
 \begin{align*}
-\overline{B} &= \frac{1}{n} \sum_{i=1}^n (Y_i-p_i)^2 
-=\frac{1}{n} \sum_{i=1}^n(Y_i-p_i)(1-2p_i) + \frac{1}{n} \sum_{i=1}^n p_i(1-p_i).
+\mathsf{SB} = \frac{1}{n} \sum_{i=1}^n (y_i - \widehat{p}_i)^2.
 \end{align*}
-Le premier terme représente le manque de calibration du modèle, tandis que le deuxième correspond à la séparation entre variables. Si notre modèle était parfaitement calibré, alors $\mathsf{E}_0(Y_i)=p_i$ et $\mathsf{Va}_0(Y_i) = p_i(1-p_i)$. On peut utiliser ce fait pour construire une statistique de test de la forme $Z = \{\overline{B} - \mathsf{E}_0(\overline{B})\}/\sqrt{\mathsf{Va}_0(\overline{B})}$, où
+Une petite valeur implique une meilleure performance, et ce critère est l'équivalent binaire de l'erreur quadratique moyenne: l'avantage est qu'il prend en compte l'aspect probabiliste de la prédiction. C'est un exemple de score propre, qui est seulement minimisé sous le vrai modèle.
+
+Il peut être intéressant de vérifier la **calibration** de notre modèle, et une statistique simple proposée par [Spiegelhalter (1986)]( https://doi.org/10.1002/sim.4780050506) peut être utile à cette fin. Pour une variable binaire $Y \in \{0,1\}$, on peut décomposer le score de Brier
 \begin{align*}
-\mathsf{E}_0(\overline{B})&= \frac{1}{n} \sum_{i=1}^n p_i(1-p_i) \\
-\mathsf{Va}_0(\overline{B})&= \frac{1}{n^2} \sum_{i=1}^n p_i(1-p_i)(1-2p_i)^2
+\mathsf{BS} &= \underset{\text{score de Brier}}{\frac{1}{n} \sum_{i=1}^n (Y_i-p_i)^2}
+\\&=\underset{\text{manque de calibration}}{\frac{1}{n} \sum_{i=1}^n(Y_i-p_i)(1-2p_i)} + \underset{\text{variabilité}}{\frac{1}{n} \sum_{i=1}^n p_i(1-p_i)}.
 \end{align*}
+Si notre modèle était parfaitement calibré, la moyenne et la variance de l'observation $Y_i$ sous l'hypothèse nulle que les données ont probabilité de succès $p_i$ seraient respectivement de $\mathsf{E}_0(Y_i)=p_i$ et $\mathsf{Var}_0(Y_i) = p_i(1-p_i)$. Sous l'hypothèse nulle,
+\begin{align*}
+\mathsf{E}_0(\mathsf{BS}) &= \frac{1}{n} \sum_{i=1}^n p_i(1-p_i) \\
+\mathsf{Var}_0(\mathsf{BS})&=\frac{1}{n^2}\sum_{i=1}^n (1-2p_i)^2p_i(1-p_i).
+\end{align*}
+On peut utiliser ce fait pour construire une statistique de test de la forme $Z = \{\overline{B} - \mathsf{E}_0(\overline{B})\}/\sqrt{\mathsf{Va}_0(\overline{B})}$. Sous l'hypothèse nulle $\mathcal{H}_0$, les probabilités sont exactes et la statistique de Wald $Z$ suit approximativement une loi standard normale en grand échantillon.
 
 ```{r}
 #| label: calibration
@@ -1215,7 +1253,7 @@ seqBIC_perfo <-
   sum(valid_ymontant[seqBIC_pred], 
       na.rm = TRUE)
 
-# Recherche exhaustive par algorithm génétique
+# Recherche exhaustive par algorithme génétique
 # avec moins de variables
 appr_r <- data.frame(
   cbind(model.matrix(seqAIC)[,-1], 
@@ -1252,37 +1290,6 @@ exgen_perfo <-
   -10*sum(exgen_pred) + 
   sum(valid_ymontant[exgen_pred], 
       na.rm = TRUE)
-  
-# LASSO
-# Trouver le paramètre de pénalisation par
-# validation croisée (10 groupes)
-cvfit <- glmnet::cv.glmnet(
-  x = as.matrix(appr_c[, -ncol(appr_c)]), 
-  y = appr_c$y, 
-  family = "binomial", 
-  type.measure = "auc") # aire sous courbe
-# Le critère par défaut est la déviance (-2ll)
-# Ajuster modèle avec pénalisation 
-lasso <- glmnet::glmnet(
-  x = as.matrix(appr_c[,-ncol(appr_c)]), 
-  y = appr_c$y, 
-  family = "binomial", 
-  lambda = cvfit$lambda.1se)
-# Calculer performance selon les points de coupure
-probs_lasso <- 
-  predict(lasso, 
-          newx = as.matrix(appr_c[,-ncol(appr_c)]), 
-          type = "resp")
-lasso_coupe <- with(
-  hecmulti::perfo_logistique(
-     prob = probs_lasso,
-     resp = appr_c$y),
-  coupe[which.max(VP*57 - FN*10)])
-lasso_pred <- c(predict(lasso, 
-        newx = as.matrix(valid_c[,-ncol(valid_c)]), 
-        type = "resp")) > lasso_coupe
-lasso_perfo <- -10*sum(lasso_pred) + 
-  sum(valid_ymontant[lasso_pred], na.rm = TRUE)
 ```
 
 
@@ -1292,34 +1299,31 @@ Table:
 #| label: tbl-03-summarylog
 #| eval: true
 #| echo: false
-#| tbl-cap: "Résumé des caractéristiques des modèles logistiques avec (a) référence, soit l'envoi sans sélection à tous les clients; (b) 10 variables de base sans sélection; (c) toutes les variables, incluant les termes quadratiques et les interactions d'ordre 2; (d) sélection séquentielle avec AIC (e) sélection séquentielle avec BIC (f) recherche exhaustive avec variables de la procédure séquentielle AIC (sélection selon BIC) (g) LASSO avec pénalité optimale selon le critère de l'aire sous la courbe. Les points de coupure optimaux ont été déterminés par validation-croisée sur l'échantillon d'apprentissage (sauf LASSO), tandis que la performance du modèle (sensibilité et taux de bonne classification) ont été calculés à partir de l'échantillon test de 100 000 individus."
+#| tbl-cap: "Résumé des caractéristiques des modèles logistiques avec (a) référence, soit l'envoi sans sélection à tous les clients; (b) 10 variables de base sans sélection; (c) toutes les variables, incluant les termes quadratiques et les interactions d'ordre 2; (d) sélection séquentielle avec AIC (e) sélection séquentielle avec BIC (f) recherche exhaustive avec variables de la procédure séquentielle AIC (sélection selon BIC). Les points de coupure optimaux ont été déterminés par validation-croisée sur l'échantillon d'apprentissage, tandis que la performance du modèle (sensibilité et taux de bonne classification) ont été calculés à partir de l'échantillon test de 100 000 individus."
 datf <- matrix("", nrow = 7, ncol = 6)
 colnames <- c("modèle","no. variables","pt. coupure","sensibilité", "taux bonne classif.", "profit")
-datf[,1] <- c("(a)","(b)","(c)","(d)", "(e)","(f)","(g)")
+datf[,1] <- c("(a)","(b)","(c)","(d)", "(e)","(f)")
 datf[,2] <- c(NA,
               sprintf("%0.f",
               c(length(coef(base)),
                 length(coef(complet)),
                 length(coef(seqAIC)),
                 length(coef(seqBIC)),
-                length(coef(exgen_modele)),
-                lasso$df + 1L) - 1L))
+                length(coef(exgen_modele))) - 1L))
 datf[,3] <- c(NA,
               sprintf("%.2f",
                 c(base_coupe$optim,
                   complet_coupe$optim,
                   seqAIC_coupe$optim,
                   seqBIC_coupe$optim,
-                  exgen_coupe$optim,
-                  lasso_coupe)))
+                  exgen_coupe$optim)))
 # Sensibilite et bonne classification
 classif <- rbind(
    c(table(base_pred, valid$yachat)),
    c(table(complet_pred, valid$yachat)),
    c(table(seqAIC_pred, valid$yachat)),
    c(table(seqBIC_pred, valid$yachat)),
-   c(table(exgen_pred, valid$yachat)),
-   c(table(lasso_pred, valid$yachat)))
+   c(table(exgen_pred, valid$yachat)))
 colnames(classif) <- c("VN","FN","FP","VP")
 datf[,4] <- sprintf("%.4g",
                     c(1,
@@ -1330,8 +1334,7 @@ datf[,6] <- c(601212,
               complet_perfo,
               seqAIC_perfo,
               seqBIC_perfo,
-              exgen_perfo,
-              lasso_perfo)
+              exgen_perfo)
 options(knitr.kable.NA = '')              
 knitr::kable(datf, col.names = colnames,
              row.names = FALSE,
@@ -1342,7 +1345,7 @@ knitr::kable(datf, col.names = colnames,
 options(scipen = 100)
 ```
 
-Nous avons vu plus tôt, qu'avec les 10 variables de base, le meilleur point de coupure est d'environ 0.11. En utilisant cette stratégie sur les 100 000 clients, le revenu net aurait été de `r sprintf(as.character(base_perfo))` dollars. C'est une énorme amélioration, de plus de 56%, par rapport à la stratégie de référence qui consiste à envoyer le catalogue à tout le monde (revenu net de 601 212\$). Si on inclut tous les termes quadratiques et les termes les interactions d'ordre deux (104 variables en tout), le revenu net est inférieur avec une valeur de `r sprintf(as.character(complet_perfo))`\$. Ici, le modèle est trop complexe et surajusté.  Si on fait une sélection de variables (quasi méthodes sont présentées), suivie de la détermination du meilleur point de coupure, on fait alors toujours mieux qu'avec le modèle incluant les 10 variables de base seulement. L'approche la plus rentable parmi celles essayées aurait généré un profit de `r sprintf(as.character(max(datf[,6])))` avec `r datf[which.max(datf[,6]),2]` variables explicatives: il s'agit d'un gain de `r round(100*(as.integer(max(datf[,6]))/as.integer(datf[2,6])-1),1)`% par rapport au modèle avec les 10 variables de base.
+Nous avons vu plus tôt, qu'avec les 10 variables de base, le meilleur point de coupure est d'environ 0.11. En utilisant cette stratégie sur les 100 000 clients, le revenu net aurait été de `r sprintf(as.character(base_perfo))` dollars. C'est une énorme amélioration, de plus de 56\%, par rapport à la stratégie de référence qui consiste à envoyer le catalogue à tout le monde (revenu net de 601 212\$). Si on inclut tous les termes quadratiques et les termes les interactions d'ordre deux (104 variables en tout), le revenu net est inférieur avec une valeur de `r sprintf(as.character(complet_perfo))`\$. Ici, le modèle est trop complexe et surajusté.  Si on fait une sélection de variables (quasi méthodes sont présentées), suivie de la détermination du meilleur point de coupure, on fait alors toujours mieux qu'avec le modèle incluant les 10 variables de base seulement. L'approche la plus rentable parmi celles essayées aurait généré un profit de `r sprintf(as.character(max(datf[,6])))` avec `r datf[which.max(datf[,6]),2]` variables explicatives: il s'agit d'un gain de `r round(100*(as.integer(max(datf[,6]))/as.integer(datf[2,6])-1),1)`\% par rapport au modèle avec les 10 variables de base.
 
 ### Modèle Heckit
 
@@ -1351,7 +1354,9 @@ Nous venons tout juste d'étudier des stratégies qui consistent essentiellement
 \mathsf{E}(\texttt{ymontant}) = \mathsf{E}(\texttt{ymontant} \mid \texttt{yachat}=1) \Pr(\texttt{yachat
 }=1),
 \end{align*}
-c'est-à-dire, la moyenne du montant dépensé est égale à la moyenne du montant dépensé étant donné qu'il y a eu achat, fois la probabilité qu'il ait eu achat. Une autre stratégie possible consiste donc à développer deux modèles : un pour $\mathsf{E}(\texttt{ymontant} \mid \texttt{yachat}=1)$ et un autre pour $\Pr(\texttt{yachat}=1)$ et à les combiner afin d'obtenir des prévisions du montant dépensé. 
+c'est-à-dire, la moyenne du montant dépensé est égale à la moyenne du montant dépensé étant donné qu'il y a eu achat, fois la probabilité qu'il ait eu achat. Une autre stratégie possible consiste donc à développer deux modèles : un pour $\mathsf{E}(\texttt{ymontant} \mid \texttt{yachat}=1)$ et un autre pour $\Pr(\texttt{yachat}=1)$ et à les combiner afin d'obtenir des prévisions du montant dépensé.
+
+
 
 
 ### Description du modèle Heckit {.unnumbered}
